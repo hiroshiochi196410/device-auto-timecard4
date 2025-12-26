@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>統合タイムカードシステム</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #1e293b;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .debug {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            background: #ef4444;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            z-index: 1000;
+            display: none;
+            text-align: center;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .mode-toggle {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .toggle-btn {
+            padding: 12px 24px;
+            margin: 0 10px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-btn.active {
+            background: white;
+            color: #4f46e5;
+            border-color: white;
+        }
+
+        .mode-section {
+            display: none;
+        }
+
+        .mode-section.active {
+            display: block;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+
+        /* 従業員モードのスタイル */
+        .employee-info {
+            margin-top: 0.5rem;
+            padding: 0.75rem;
+            background: #f0f9ff;
+            border: 2px solid #0ea5e9;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .employee-name {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #0c4a6e;
+            margin-bottom: 0.25rem;
+        }
+
+        .employee-dept {
+            font-size: 0.9rem;
+            color: #0369a1;
+            font-weight: 500;
+        }
+
+        .input-group {
+            margin-bottom: 2rem;
+        }
+
+        .label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+
+        .input {
+            width: 100%;
+            padding: 1rem;
+            border: 3px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 1.5rem;
+            text-align: center;
+            font-weight: bold;
+            font-family: monospace;
+            background: #f8fafc;
+        }
+
+        .input:focus {
+            border-color: #667eea;
+            outline: none;
+            background: white;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 480px) {
+            .buttons {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .button {
+            padding: 20px 15px;
+            border: none;
+            border-radius: 15px;
+            font-size: 1rem;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            -webkit-tap-highlight-color: rgba(255,255,255,0.3);
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            user-select: none;
+            touch-action: manipulation;
+            transition: all 0.1s ease;
+        }
+
+        .button:active,
+        .button:focus {
+            transform: scale(0.95);
+            outline: none;
+        }
+
+        .btn-1 { background: #10b981; }
+        .btn-2 { background: #3b82f6; }
+        .btn-3 { background: #f59e0b; }
+        .btn-4 { background: #8b5cf6; }
+
+        .icon {
+            font-size: 1.8rem;
+        }
+
+        .message {
+            background: #dcfce7;
+            color: #166534;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            text-align: center;
+            display: none;
+        }
+
+        .message.error {
+            background: #fecaca;
+            color: #dc2626;
+        }
+
+        .download {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1.1rem;
+            box-shadow: 0 4px 8px rgba(139, 92, 246, 0.3);
+        }
+
+        .download:active {
+            transform: translateY(1px);
+        }
+
+        /* 管理者モードのスタイル */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #4f46e5;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            font-size: 1.1rem;
+            color: #64748b;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #1e293b;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #4f46e5;
+            padding-bottom: 10px;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+            align-items: center;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .control-label {
+            font-weight: bold;
+            color: #374151;
+            font-size: 0.9rem;
+        }
+
+        .control-input {
+            padding: 8px 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            background: #4f46e5;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .btn:hover {
+            background: #3730a3;
+        }
+
+        .btn-success {
+            background: #10b981;
+        }
+
+        .btn-success:hover {
+            background: #047857;
+        }
+
+        .records-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .records-table th {
+            background: #4f46e5;
+            color: white;
+            padding: 15px 12px;
+            text-align: left;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .records-table td {
+            padding: 12px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 0.9rem;
+        }
+
+        .records-table tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        .dept-badge {
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .dept-本部 { background: #dbeafe; color: #1e40af; }
+        .dept-事業推進部 { background: #d1fae5; color: #065f46; }
+        .dept-リサイクル部 { background: #fef3c7; color: #92400e; }
+        .dept-配達 { background: #e0e7ff; color: #3730a3; }
+        .dept-運搬 { background: #fde2e8; color: #9f1239; }
+
+        .type-badge {
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .type-checkin { background: #d1fae5; color: #065f46; }
+        .type-checkout { background: #fde2e8; color: #9f1239; }
+        .type-out { background: #fef3c7; color: #92400e; }
+        .type-return { background: #dbeafe; color: #1e40af; }
+
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #64748b;
+            font-size: 1.1rem;
+        }
+
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .control-group {
+                width: 100%;
+            }
+
+            .control-input {
+                width: 100%;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="debug" id="debug">DEBUG</div>
+    
+    <div class="container">
+        <div class="header">
+            <h1>📱 統合タイムカードシステム</h1>
+            <div>従業員打刻＋管理機能</div>
+        </div>
+
+        <!-- モード切り替え -->
+        <div class="mode-toggle">
+            <button class="toggle-btn active" onclick="switchMode('employee')">👤 従業員モード</button>
+            <button class="toggle-btn" onclick="requestAdminAccess()">📊 管理者モード</button>
+        </div>
+
+        <!-- 管理者認証ダイアログ -->
+        <div id="adminAuthDialog" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 9999;">
+            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 30px; border-radius: 15px; max-width: 400px; width: 90%;">
+                <h3 style="text-align: center; margin-bottom: 20px; color: #1e293b;">🔒 管理者認証</h3>
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; font-weight: bold; margin-bottom: 10px;">管理者パスワード</label>
+                    <input type="password" id="adminPassword" style="width: 100%; padding: 12px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 1.1rem;" placeholder="パスワードを入力">
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button onclick="closeAdminAuth()" style="flex: 1; padding: 12px; background: #64748b; color: white; border: none; border-radius: 8px; font-weight: bold;">キャンセル</button>
+                    <button onclick="verifyAdminPassword()" style="flex: 1; padding: 12px; background: #4f46e5; color: white; border: none; border-radius: 8px; font-weight: bold;">ログイン</button>
+                </div>
+                <div style="margin-top: 15px; font-size: 0.9rem; color: #64748b; text-align: center;">
+                    ※管理者のみアクセス可能
+                </div>
+            </div>
+        </div>
+
+        <!-- 従業員モード -->
+        <div id="employeeMode" class="mode-section active">
+            <!-- 初回設定画面 -->
+            <div id="setupScreen" style="display: none;">
+                <div class="card">
+                    <h2 style="text-align: center; margin-bottom: 20px;">📱 デバイス登録</h2>
+                    <div style="text-align: center; font-size: 0.9rem; color: #666; margin-bottom: 20px;">
+                        初回のみ：あなたの携帯電話を社員番号と紐付けます
+                    </div>
+
+                    <div class="input-group">
+                        <label class="label">👤 あなたの社員コード（4桁）</label>
+                        <input type="tel" class="input" id="setupEmpno" placeholder="2088" maxlength="4" autocomplete="off" inputmode="numeric">
+                        <div style="font-size: 0.8rem; color: #666; margin-top: 5px;">
+                            例: 2088（岩城正二）、1048（酒井二三男）
+                        </div>
+                    </div>
+
+                    <button onclick="registerDevice()" style="width: 100%; padding: 15px; background: #10b981; color: white; border: none; border-radius: 10px; font-size: 1.1rem; font-weight: bold; margin-top: 20px;">
+                        📱 この携帯を登録
+                    </button>
+
+                    <div style="background: #f0f9ff; border: 1px solid #0ea5e9; border-radius: 8px; padding: 15px; margin-top: 20px; font-size: 0.9rem;">
+                        <div style="font-weight: bold; color: #0369a1; margin-bottom: 8px;">📍 注意事項</div>
+                        <div style="color: #0c4a6e;">
+                            • 一度登録すると、次回からは社員コード入力不要<br>
+                            • この携帯からワンタップで打刻できます<br>
+                            • 他の携帯では別途登録が必要です
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- メイン画面 -->
+            <div id="mainScreen" style="display: none;">
+                <div class="card">
+                    <div style="text-align: center; margin-bottom: 20px;">
+                        <div style="font-size: 2rem; font-weight: bold; color: #4f46e5; margin-bottom: 10px;" id="clock">00:00:00</div>
+                    </div>
+
+                    <!-- ユーザー情報表示 -->
+                    <div style="background: #f0f9ff; border: 2px solid #0ea5e9; border-radius: 12px; padding: 15px; margin-bottom: 20px;">
+                        <div style="text-align: center;">
+                            <div style="font-size: 1.2rem; font-weight: bold; color: #0c4a6e; margin-bottom: 5px;">
+                                👤 <span id="currentUserName">ユーザー名</span>
+                            </div>
+                            <div style="font-size: 0.9rem; color: #0369a1; margin-bottom: 5px;">
+                                🏢 <span id="currentUserDept">部署名</span>
+                            </div>
+                            <div style="font-size: 0.8rem; color: #0284c7;">
+                                🆔 <span id="currentUserCode">0000</span>
+                            </div>
+                        </div>
+                        <div style="text-align: center; margin-top: 10px;">
+                            <button onclick="clearDeviceInfo()" style="background: #ef4444; color: white; border: none; padding: 5px 10px; border-radius: 5px; font-size: 0.8rem;">
+                                🔄 デバイス設定リセット
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="message" id="message"></div>
+
+                    <div class="buttons">
+                        <button class="button btn-1" data-type="checkin">
+                            <div class="icon">🕘</div>
+                            <div>出勤</div>
+                        </button>
+                        <button class="button btn-2" data-type="checkout">
+                            <div class="icon">🏠</div>
+                            <div>退勤</div>
+                        </button>
+                        <button class="button btn-3" data-type="out">
+                            <div class="icon">🚗</div>
+                            <div>外出</div>
+                        </button>
+                        <button class="button btn-4" data-type="return">
+                            <div class="icon">🔙</div>
+                            <div>戻り</div>
+                        </button>
+                    </div>
+
+                    <button class="download" onclick="downloadCSV()">📊 CSV ダウンロード</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 管理者モード -->
+        <div id="adminMode" class="mode-section">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-number" id="totalRecords">0</div>
+                    <div class="stat-label">総打刻数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="todayRecords">0</div>
+                    <div class="stat-label">本日打刻数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="activeUsers">0</div>
+                    <div class="stat-label">利用者数/総在籍数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="departments">5</div>
+                    <div class="stat-label">部署数</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="section-title">🔍 勤怠データ検索・表示</h2>
+                
+                <div class="controls">
+                    <div class="control-group">
+                        <label class="control-label">📅 日付</label>
+                        <input type="date" id="dateFilter" class="control-input">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">🏢 部署</label>
+                        <select id="deptFilter" class="control-input">
+                            <option value="">全部署</option>
+                            <option value="本部">本部</option>
+                            <option value="事業推進部">事業推進部</option>
+                            <option value="リサイクル部">リサイクル部</option>
+                            <option value="配達">配達</option>
+                            <option value="運搬">運搬</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">👤 社員番号</label>
+                        <input type="text" id="empFilter" class="control-input" placeholder="0000">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">📋 種別</label>
+                        <select id="typeFilter" class="control-input">
+                            <option value="">全種別</option>
+                            <option value="checkin">出勤</option>
+                            <option value="checkout">退勤</option>
+                            <option value="out">外出</option>
+                            <option value="return">戻り</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">👥 在籍状況</label>
+                        <select id="statusFilter" class="control-input">
+                            <option value="active">在籍者のみ</option>
+                            <option value="all">在籍者+退職者</option>
+                            <option value="retired">退職者のみ</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">　</label>
+                        <button class="btn" onclick="filterRecords()">🔍 検索</button>
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">　</label>
+                        <button class="btn btn-success" onclick="exportAdminCSV()">📊 CSV出力</button>
+                    </div>
+                </div>
+
+                <div style="max-height: 500px; overflow-y: auto;">
+                    <table class="records-table">
+                        <thead>
+                            <tr>
+                                <th>日付</th>
+                                <th>時刻</th>
+                                <th>社員番号</th>
+                                <th>氏名</th>
+                                <th>部署</th>
+                                <th>種別</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recordsBody">
+                            <tr>
+                                <td colspan="6" class="no-data">
+                                    📱 従業員モードで打刻すると、こちらにリアルタイム表示されます
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="section-title">⚙️ データ管理</h2>
+                <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                    <button class="btn" onclick="loadTestData()">📋 テストデータ追加</button>
+                    <button class="btn" onclick="clearAllData()">🗑️ 全データ削除</button>
+                    <button class="btn" onclick="refreshAdminData()">🔄 データ更新</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let data = [];
+        let allRecords = [];
+        let isProcessing = false;
+        let currentUser = null;
+        let deviceId = null;
+
+        // 社員マスタ（40名対応・退職者管理）
+        var employees = {
+            // 本部
+            '0078': { name: '中村 悠', dept: '本部', status: 'active', hireDate: '2020-04-01' },
+            '0084': { name: '松本 靖生', dept: '本部', status: 'active', hireDate: '2019-10-15' },
+            '0086': { name: '横山 真生', dept: '本部', status: 'active', hireDate: '2021-03-01' },
+            '0085': { name: '仁内 江美', dept: '本部', status: 'active', hireDate: '2018-07-01' },
+            '0101': { name: '越智 宏志', dept: '本部', status: 'active', hireDate: '2022-01-15' },
+            '0028': { name: '新畠 寿美江', dept: '本部', status: 'active', hireDate: '2017-05-01' },
+
+            // 事業推進部
+            '1048': { name: '酒井 二三男', dept: '事業推進部', status: 'active', hireDate: '2019-04-01' },
+            '1072': { name: '井上 綾希', dept: '事業推進部', status: 'active', hireDate: '2020-06-01' },
+            '1081': { name: '筆田 大輔', dept: '事業推進部', status: 'active', hireDate: '2021-08-15' },
+            '1085': { name: '沖原 健', dept: '事業推進部', status: 'active', hireDate: '2020-11-01' },
+            '1087': { name: '小島 翔太', dept: '事業推進部', status: 'active', hireDate: '2022-03-01' },
+            '1089': { name: '東谷 純治', dept: '事業推進部', status: 'active', hireDate: '2019-09-01' },
+            '1094': { name: '小島 栄二', dept: '事業推進部', status: 'active', hireDate: '2021-12-01' },
+            '1098': { name: '宮脇 順', dept: '事業推進部', status: 'active', hireDate: '2022-08-01' },
+            '1088': { name: '柿田 公平', dept: '事業推進部', status: 'active', hireDate: '2020-02-15' },
+            '1073': { name: '池田 直行', dept: '事業推進部', status: 'active', hireDate: '2018-12-01' },
+
+            // リサイクル部
+            '2075': { name: '瀬戸 良子', dept: 'リサイクル部', status: 'active', hireDate: '2019-07-01' },
+            '2077': { name: '近藤 優樹', dept: 'リサイクル部', status: 'active', hireDate: '2020-09-01' },
+            '2081': { name: '渡邊 陽介', dept: 'リサイクル部', status: 'active', hireDate: '2021-06-01' },
+            '2088': { name: '岩城 正二', dept: 'リサイクル部', status: 'active', hireDate: '2018-08-01' },
+            '2100': { name: '福馬 泰恵', dept: 'リサイクル部', status: 'active', hireDate: '2022-11-01' },
+
+            // 配達
+            '3089': { name: '小川 耕二', dept: '配達', status: 'active', hireDate: '2020-01-15' },
+            '3081': { name: '船越 匠', dept: '配達', status: 'active', hireDate: '2019-11-01' },
+            '3082': { name: '中田 隆三', dept: '配達', status: 'active', hireDate: '2021-04-01' },
+            '3093': { name: '中元 一巳', dept: '配達', status: 'active', hireDate: '2020-08-01' },
+
+            // 退職者（テスト用）
+            '0099': { name: '退職者A', dept: '本部', status: 'retired', hireDate: '2018-04-01', retireDate: '2024-12-31' }
+        };
+
+        // ===== 管理者認証機能 =====
+        const ADMIN_PASSWORD = 'admin2025'; // 管理者パスワード（要変更）
+        let isAdminAuthenticated = false;
+
+        // 管理者アクセス要求
+        function requestAdminAccess() {
+            document.getElementById('adminAuthDialog').style.display = 'block';
+            document.getElementById('adminPassword').focus();
+        }
+
+        // 認証ダイアログ閉じる
+        function closeAdminAuth() {
+            document.getElementById('adminAuthDialog').style.display = 'none';
+            document.getElementById('adminPassword').value = '';
+            // 従業員モードボタンをアクティブに戻す
+            const toggleBtns = document.querySelectorAll('.toggle-btn');
+            toggleBtns.forEach(btn => btn.classList.remove('active'));
+            toggleBtns[0].classList.add('active');
+        }
+
+        // 管理者パスワード検証
+        function verifyAdminPassword() {
+            const inputPassword = document.getElementById('adminPassword').value;
+            
+            if (inputPassword === ADMIN_PASSWORD) {
+                isAdminAuthenticated = true;
+                closeAdminAuth();
+                switchMode('admin');
+                debug('管理者認証成功');
+            } else {
+                alert('❌ パスワードが間違っています');
+                document.getElementById('adminPassword').value = '';
+                document.getElementById('adminPassword').focus();
+                debug('管理者認証失敗');
+            }
+        }
+
+        // ===== 共通機能 =====
+
+        // デバッグ表示
+        function debug(msg) {
+            var time = new Date().toLocaleTimeString();
+            var fullMsg = time + ': ' + msg;
+            console.log('DEBUG:', fullMsg);
+            var debugEl = document.getElementById('debug');
+            if (debugEl) {
+                debugEl.textContent = fullMsg;
+                debugEl.style.display = 'block';
+                setTimeout(function() {
+                    debugEl.style.display = 'none';
+                }, 5000);
+            }
+        }
+
+        // モード切り替え（認証チェック追加）
+        function switchMode(mode) {
+            const employeeMode = document.getElementById('employeeMode');
+            const adminMode = document.getElementById('adminMode');
+            const toggleBtns = document.querySelectorAll('.toggle-btn');
+
+            if (mode === 'admin' && !isAdminAuthenticated) {
+                debug('管理者モード: 認証が必要');
+                return; // 認証なしでは管理者モードに切り替え不可
+            }
+
+            toggleBtns.forEach(btn => btn.classList.remove('active'));
+
+            if (mode === 'employee') {
+                employeeMode.classList.add('active');
+                adminMode.classList.remove('active');
+                toggleBtns[0].classList.add('active');
+                checkAutoLogin();
+            } else if (mode === 'admin') {
+                employeeMode.classList.remove('active');
+                adminMode.classList.add('active');
+                toggleBtns[1].classList.add('active');
+                refreshAdminData();
+                debug('管理者モードに切り替え');
+            }
+        }
+
+        // ===== 従業員モード機能 =====
+
+        // デバイス固有ID生成
+        function generateDeviceId() {
+            return 'device_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        }
+
+        // デバイス情報取得
+        function getDeviceInfo() {
+            try {
+                var saved = localStorage.getItem('unified-timecard-device');
+                if (saved) {
+                    return JSON.parse(saved);
+                }
+                return null;
+            } catch (e) {
+                debug('デバイス情報読み込みエラー: ' + e.message);
+                return null;
+            }
+        }
+
+        // デバイス情報保存
+        function saveDeviceInfo(empno, empInfo) {
+            try {
+                var deviceInfo = {
+                    deviceId: deviceId,
+                    employeeNumber: empno,
+                    employeeName: empInfo.name,
+                    employeeDept: empInfo.dept,
+                    registeredAt: new Date().toISOString()
+                };
+                localStorage.setItem('unified-timecard-device', JSON.stringify(deviceInfo));
+                debug('デバイス登録完了: ' + empInfo.name);
+                return true;
+            } catch (e) {
+                debug('デバイス保存エラー: ' + e.message);
+                return false;
+            }
+        }
+
+        // デバイス情報削除
+        function clearDeviceInfo() {
+            try {
+                localStorage.removeItem('unified-timecard-device');
+                currentUser = null;
+                debug('デバイス情報をクリアしました');
+                showInitialSetup();
+            } catch (e) {
+                debug('クリアエラー: ' + e.message);
+            }
+        }
+
+        // 初回設定画面表示
+        function showInitialSetup() {
+            document.getElementById('setupScreen').style.display = 'block';
+            document.getElementById('mainScreen').style.display = 'none';
+        }
+
+        // メイン画面表示
+        function showMainScreen() {
+            document.getElementById('setupScreen').style.display = 'none';
+            document.getElementById('mainScreen').style.display = 'block';
+            updateUserInfo();
+        }
+
+        // ユーザー情報表示更新
+        function updateUserInfo() {
+            if (currentUser) {
+                document.getElementById('currentUserName').textContent = currentUser.employeeName;
+                document.getElementById('currentUserDept').textContent = currentUser.employeeDept;
+                document.getElementById('currentUserCode').textContent = currentUser.employeeNumber;
+            }
+        }
+
+        // デバイス登録処理
+        function registerDevice() {
+            var empno = document.getElementById('setupEmpno').value.trim();
+            
+            if (!empno || empno.length !== 4) {
+                showMsg('社員番号4桁を入力してください', true);
+                return;
+            }
+
+            var empInfo = employees[empno];
+            if (!empInfo) {
+                showMsg('社員番号が見つかりません', true);
+                return;
+            }
+
+            if (empInfo.status === 'retired') {
+                showMsg(`${empInfo.name}さんは退職済みです（退職日: ${empInfo.retireDate}）`, true);
+                return;
+            }
+
+            if (empInfo.status !== 'active') {
+                showMsg('現在在籍していない社員番号です', true);
+                return;
+            }
+
+            if (saveDeviceInfo(empno, empInfo)) {
+                currentUser = getDeviceInfo();
+                showMainScreen();
+                showMsg(empInfo.name + 'さんのデバイスを登録しました', false);
+            } else {
+                showMsg('デバイス登録に失敗しました', true);
+            }
+        }
+
+        // 自動ログインチェック
+        function checkAutoLogin() {
+            deviceId = localStorage.getItem('unified-timecard-device-id');
+            if (!deviceId) {
+                deviceId = generateDeviceId();
+                localStorage.setItem('unified-timecard-device-id', deviceId);
+                debug('新デバイスID生成: ' + deviceId.substr(0, 15) + '...');
+            }
+
+            currentUser = getDeviceInfo();
+            if (currentUser) {
+                debug('自動ログイン: ' + currentUser.employeeName);
+                showMainScreen();
+            } else {
+                debug('初回利用者 - セットアップ画面表示');
+                showInitialSetup();
+            }
+        }
+
+        // 時計更新
+        function updateClock() {
+            const now = new Date();
+            const timeStr = now.toLocaleString('ja-JP', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            });
+            const clockEl = document.getElementById('clock');
+            if (clockEl) {
+                clockEl.textContent = timeStr;
+            }
+        }
+
+        // データ読み込み
+        function loadData() {
+            try {
+                var saved = localStorage.getItem('unified-timecard-data');
+                if (saved) {
+                    data = JSON.parse(saved);
+                    debug('データ読み込み: ' + data.length + '件');
+                } else {
+                    data = [];
+                    debug('新規データ');
+                }
+            } catch (e) {
+                debug('読み込みエラー: ' + e.message);
+                data = [];
+            }
+        }
+
+        // Google Sheets API設定
+        const SHEETS_API_URL = 'https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec'; // 要設定
+
+        // Google Sheetsにデータ送信
+        function sendToSheets(record) {
+            // Google Sheets連携が設定されている場合のみ送信
+            if (!SHEETS_API_URL || SHEETS_API_URL.includes('YOUR_SCRIPT_ID')) {
+                debug('Google Sheets未設定 - ローカル保存のみ');
+                return;
+            }
+
+            try {
+                const payload = {
+                    timestamp: new Date().toISOString(),
+                    employeeNumber: record.emp,
+                    employeeName: record.empName,
+                    department: record.empDept,
+                    date: record.date,
+                    time: record.time,
+                    type: record.type,
+                    deviceId: deviceId
+                };
+
+                fetch(SHEETS_API_URL, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(payload)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        debug('Google Sheets送信成功');
+                    } else {
+                        debug('Google Sheets送信失敗: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    debug('Google Sheets送信エラー: ' + error.message);
+                    // エラーでも処理は続行（ローカルには保存済み）
+                });
+            } catch (error) {
+                debug('Sheets送信エラー: ' + error.message);
+            }
+        }
+
+        // データ保存
+        function saveData() {
+            try {
+                localStorage.setItem('unified-timecard-data', JSON.stringify(data));
+                // 管理者モードのデータも更新
+                allRecords = data.slice();
+                if (document.getElementById('adminMode').classList.contains('active')) {
+                    refreshAdminData();
+                }
+            } catch (e) {
+                debug('保存エラー: ' + e.message);
+                showMsg('保存失敗', true);
+            }
+        }
+
+        // 打刻処理
+        function punch(type) {
+            if (isProcessing) {
+                debug('処理中のため無視');
+                return;
+            }
+            
+            isProcessing = true;
+            debug('打刻開始: ' + type);
+            
+            var empno = '';
+            var empName = '';
+            var empInfo = null;
+            
+            if (currentUser) {
+                empno = currentUser.employeeNumber;
+                empName = currentUser.employeeName;
+                empInfo = employees[empno];
+                
+                if (!empInfo) {
+                    showMsg('社員情報が見つかりません。デバイス設定をリセットしてください。', true);
+                    debug('社員情報なし: ' + empno);
+                    isProcessing = false;
+                    return;
+                }
+                
+                if (empInfo.status === 'retired') {
+                    showMsg(`${empInfo.name}さんは退職済みです（退職日: ${empInfo.retireDate}）。デバイス設定をリセットしてください。`, true);
+                    debug('退職済み: ' + empno);
+                    isProcessing = false;
+                    return;
+                }
+                
+                if (empInfo.status !== 'active') {
+                    showMsg('在籍していない社員です。デバイス設定をリセットしてください。', true);
+                    debug('非在籍: ' + empno);
+                    isProcessing = false;
+                    return;
+                }
+                
+                debug('自動識別打刻: ' + empName + '(' + empno + ')');
+            } else {
+                showMsg('デバイス登録が必要です', true);
+                isProcessing = false;
+                return;
+            }
+
+            if (navigator.vibrate) {
+                navigator.vibrate(50);
+            }
+
+            var now = new Date();
+            var record = {
+                id: now.getTime(),
+                emp: empno,
+                empName: empName,
+                empDept: empInfo.dept,
+                date: now.toISOString().split('T')[0],
+                time: now.toTimeString().split(' ')[0],
+                type: type,
+                timestamp: now.toISOString()
+            };
+
+            data.push(record);
+            saveData();
+            
+            // Google Sheetsにも送信（非同期・失敗時もOK）
+            sendToSheets(record);
+
+            var names = {
+                'checkin': '出勤',
+                'checkout': '退勤',
+                'out': '外出',
+                'return': '戻り'
+            };
+            
+            showMsg(empName + 'さんの' + names[type] + 'を記録しました', false);
+            debug('打刻完了: ' + empno + '-' + type);
+            
+            setTimeout(function() {
+                isProcessing = false;
+            }, 1000);
+        }
+
+        // メッセージ表示
+        function showMsg(text, isError) {
+            var msg = document.getElementById('message');
+            if (msg) {
+                msg.textContent = text;
+                msg.className = isError ? 'message error' : 'message';
+                msg.style.display = 'block';
+                
+                setTimeout(function() {
+                    msg.style.display = 'none';
+                }, 3000);
+            }
+        }
+
+        // CSV ダウンロード
+        function downloadCSV() {
+            try {
+                if (data.length === 0) {
+                    showMsg('ダウンロードするデータがありません', true);
+                    return;
+                }
+
+                const header = '日付,社員番号,氏名,部署,時刻,種別';
+                const typeNames = {
+                    'checkin': '出勤',
+                    'checkout': '退勤',
+                    'out': '外出',
+                    'return': '戻り'
+                };
+
+                const csvData = [header];
+                
+                data.forEach(record => {
+                    const row = [
+                        record.date,
+                        record.emp,
+                        record.empName || record.emp,
+                        record.empDept || '',
+                        record.time,
+                        typeNames[record.type]
+                    ];
+                    csvData.push(row.join(','));
+                });
+
+                const csvContent = '\uFEFF' + csvData.join('\n');
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `timecard-${new Date().toISOString().split('T')[0]}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                showMsg('CSVファイルをダウンロードしました！', false);
+            } catch (error) {
+                console.error('CSV エクスポートエラー:', error);
+                showMsg('CSVダウンロードに失敗しました', true);
+            }
+        }
+
+        // ===== 管理者モード機能 =====
+
+        // 管理者データ更新
+        function refreshAdminData() {
+            loadData();
+            
+            // Google Sheetsからもデータを取得してマージ
+            loadFromSheets().then(sheetsData => {
+                if (sheetsData.length > 0) {
+                    // ローカルデータとGoogle Sheetsデータをマージ
+                    const mergedData = [...data];
+                    
+                    sheetsData.forEach(sheetsRecord => {
+                        // 重複チェック（同じタイムスタンプのレコードは除外）
+                        const exists = mergedData.some(localRecord => 
+                            localRecord.emp === sheetsRecord.emp &&
+                            localRecord.date === sheetsRecord.date &&
+                            localRecord.time === sheetsRecord.time &&
+                            localRecord.type === sheetsRecord.type
+                        );
+                        
+                        if (!exists) {
+                            mergedData.push(sheetsRecord);
+                        }
+                    });
+                    
+                    allRecords = mergedData.sort((a, b) => 
+                        new Date(b.date + ' ' + b.time) - new Date(a.date + ' ' + a.time)
+                    );
+                    
+                    debug('データマージ完了: ローカル' + data.length + '件 + Sheets' + sheetsData.length + '件');
+                } else {
+                    allRecords = data.slice();
+                }
+                
+                updateStats();
+                filterRecords();
+            }).catch(error => {
+                debug('Sheets取得エラー: ' + error.message);
+                allRecords = data.slice();
+                updateStats();
+                filterRecords();
+            });
+        }
+
+        // 統計情報更新
+        function updateStats() {
+            const today = new Date().toISOString().split('T')[0];
+            
+            const activeRecords = allRecords.filter(r => {
+                const emp = employees[r.emp];
+                return emp && emp.status === 'active';
+            });
+            
+            const todayActiveRecords = activeRecords.filter(r => r.date === today);
+            const uniqueActiveUsers = new Set(activeRecords.map(r => r.emp)).size;
+            const totalActiveEmployees = Object.values(employees).filter(emp => emp.status === 'active').length;
+            
+            document.getElementById('totalRecords').textContent = activeRecords.length;
+            document.getElementById('todayRecords').textContent = todayActiveRecords.length;
+            document.getElementById('activeUsers').textContent = uniqueActiveUsers + '/' + totalActiveEmployees;
+        }
+
+        // データフィルタリング
+        function filterRecords() {
+            const dateFilter = document.getElementById('dateFilter').value;
+            const deptFilter = document.getElementById('deptFilter').value;
+            const empFilter = document.getElementById('empFilter').value;
+            const typeFilter = document.getElementById('typeFilter').value;
+            const statusFilter = document.getElementById('statusFilter').value;
+
+            let filtered = allRecords;
+
+            if (dateFilter) {
+                filtered = filtered.filter(r => r.date === dateFilter);
+            }
+
+            if (deptFilter) {
+                filtered = filtered.filter(r => r.empDept === deptFilter);
+            }
+
+            if (empFilter) {
+                filtered = filtered.filter(r => r.emp.includes(empFilter));
+            }
+
+            if (typeFilter) {
+                filtered = filtered.filter(r => r.type === typeFilter);
+            }
+
+            if (statusFilter === 'active') {
+                filtered = filtered.filter(r => {
+                    const emp = employees[r.emp];
+                    return emp && emp.status === 'active';
+                });
+            } else if (statusFilter === 'retired') {
+                filtered = filtered.filter(r => {
+                    const emp = employees[r.emp];
+                    return emp && emp.status === 'retired';
+                });
+            }
+
+            displayRecords(filtered);
+        }
+
+        // レコード表示
+        function displayRecords(records) {
+            const tbody = document.getElementById('recordsBody');
+            
+            if (records.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="no-data">該当データがありません</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = records.map(record => {
+                const typeNames = {
+                    'checkin': '出勤',
+                    'checkout': '退勤',
+                    'out': '外出',
+                    'return': '戻り'
+                };
+
+                const emp = employees[record.emp];
+                const isRetired = emp && emp.status === 'retired';
+                const empDisplayName = record.empName || record.emp;
+                const empName = isRetired ? `${empDisplayName} (退職)` : empDisplayName;
+                const deptClass = `dept-${record.empDept}`;
+
+                return `
+                    <tr ${isRetired ? 'style="opacity: 0.6; background: #f9f9f9;"' : ''}>
+                        <td>${record.date}</td>
+                        <td>${record.time}</td>
+                        <td>${record.emp}</td>
+                        <td>${empName}</td>
+                        <td><span class="dept-badge ${deptClass}">${record.empDept}</span></td>
+                        <td><span class="type-badge type-${record.type}">${typeNames[record.type]}</span></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // 管理者CSV出力
+        function exportAdminCSV() {
+            try {
+                if (allRecords.length === 0) {
+                    alert('出力するデータがありません');
+                    return;
+                }
+
+                const headers = ['日付', '社員番号', '氏名', '部署', '時刻', '種別'];
+                const typeNames = {
+                    'checkin': '出勤',
+                    'checkout': '退勤',
+                    'out': '外出',
+                    'return': '戻り'
+                };
+
+                const csvData = [headers.join(',')];
+                
+                allRecords.forEach(record => {
+                    const row = [
+                        record.date,
+                        record.emp,
+                        record.empName || record.emp,
+                        record.empDept || 'その他',
+                        record.time,
+                        typeNames[record.type]
+                    ];
+                    csvData.push(row.join(','));
+                });
+
+                const csvContent = '\uFEFF' + csvData.join('\n');
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement('a');
+                const url = URL.createObjectURL(blob);
+                link.setAttribute('href', url);
+                link.setAttribute('download', `timecard-admin-${new Date().toISOString().split('T')[0]}.csv`);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                alert('管理者用CSVをダウンロードしました');
+            } catch (error) {
+                console.error('CSV出力エラー:', error);
+                alert('CSV出力に失敗しました');
+            }
+        }
+
+        // テストデータ追加
+        function loadTestData() {
+            const testRecord = {
+                id: Date.now(),
+                emp: '2088',
+                empName: '岩城 正二',
+                empDept: 'リサイクル部',
+                date: new Date().toISOString().split('T')[0],
+                time: new Date().toTimeString().split(' ')[0],
+                type: 'checkin',
+                timestamp: new Date().toISOString()
+            };
+
+            data.push(testRecord);
+            saveData();
+            alert('テストデータを追加しました');
+        }
+
+        // 全データ削除
+        function clearAllData() {
+            if (confirm('全データを削除しますか？この操作は元に戻せません。')) {
+                data = [];
+                allRecords = [];
+                localStorage.removeItem('unified-timecard-data');
+                updateStats();
+                filterRecords();
+                alert('全データを削除しました');
+            }
+        }
+
+        // ===== 初期化 =====
+
+        document.addEventListener('DOMContentLoaded', function() {
+            debug('統合アプリ開始');
+            
+            // データ読み込み
+            loadData();
+            allRecords = data.slice();
+            
+            // 時計開始
+            updateClock();
+            setInterval(updateClock, 1000);
+            
+            // デフォルト日付設定
+            const today = new Date().toISOString().split('T')[0];
+            const dateFilterEl = document.getElementById('dateFilter');
+            if (dateFilterEl) {
+                dateFilterEl.value = today;
+            }
+            
+            // ボタンイベント設定
+            const buttons = document.querySelectorAll('.button');
+            buttons.forEach(button => {
+                button.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const type = this.getAttribute('data-type');
+                    if (type) {
+                        punch(type);
+                    }
+                });
+            });
+
+            // 入力フィールド設定
+            const setupInput = document.getElementById('setupEmpno');
+            if (setupInput) {
+                setupInput.addEventListener('input', function(e) {
+                    e.target.value = e.target.value.replace(/[^0-9]/g, '');
+                });
+            }
+            
+            // 管理者パスワード入力でEnterキー対応
+            const adminPasswordInput = document.getElementById('adminPassword');
+            if (adminPasswordInput) {
+                adminPasswordInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        verifyAdminPassword();
+                    }
+                });
+            }
+            
+            // 従業員モードで開始
+            switchMode('employee');
+        });
+    </script>
+</body>
+</html>
